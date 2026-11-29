@@ -246,18 +246,25 @@ pre.astro-code {
   background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 /* 内容区与 summary 之间的细分隔线 + 首尾 margin 收口（圆角裁切内不露空隙） */
-.app-prose details:not(.callout) > summary:not(.callout-title) + * {
+.app-prose
+  details:not(.callout)
+  > summary:not(.callout-title)
+  + *:not(.callout) {
   border-top: 1px solid var(--border);
   margin-top: 0;
 }
-.app-prose details:not(.callout) > *:not(summary) {
+.app-prose details:not(.callout) > *:not(summary):not(.callout) {
   margin-inline: 1rem;
 }
-.app-prose details:not(.callout) > *:not(summary):first-of-type {
+.app-prose details:not(.callout) > *:not(summary):not(.callout):first-of-type {
   padding-top: 1rem;
 }
 .app-prose details:not(.callout) > *:last-child {
   margin-bottom: 1rem;
+}
+.app-prose details:not(.callout) > .callout {
+  width: auto;
+  margin: 1rem;
 }
 
 /* 连续折叠块自动成组：容器统一圆角裁切，项列表化（千问/Mintlify AccordionGroup 同构） */
