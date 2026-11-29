@@ -20,7 +20,7 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
     "@fontsource/noto-sans-sc": "^5.3.1",
-    "@mirrordown/sat-mark": "^0.2.1",
+    "@mirrordown/sat-mark": "^0.3.0",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.4.13",
     "dayjs": "^1.11.23",
@@ -49,6 +49,6 @@
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   }
 }
