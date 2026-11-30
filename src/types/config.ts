@@ -71,6 +71,9 @@ interface FeaturesConfig {
       }
     | { enabled: false };
   search?: "pagefind" | false;
+  /** 用 Markdown 图片语法引用的站内 SVG，构建时直接写进页面，让图里的 CSS 变量
+        跟随主题。默认开启；用 HTML 写的 <img> 不受影响 */
+  inlineSvgImages?: boolean;
 }
 
 /** 布局宽度档位（CSS 长度，如 "48rem" / "768px"）。

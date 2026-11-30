@@ -68,6 +68,16 @@
       @apply border border-border;
     }
 
+    svg.inline-svg {
+      @apply mx-auto;
+      max-width: 100%;
+      height: auto;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background-color: var(--background);
+    }
+
     img[role="button"] {
       @apply cursor-zoom-in;
 

@@ -45,6 +45,9 @@ export default defineTemplateConfig({
       enabled: false,
     },
     search: "pagefind",
+    // 用 Markdown 图片语法引用的站内 SVG，构建时直接写进页面，图里的 CSS 变量跟着主题走。
+    // 写 false 关闭，SVG 一律按普通图片处理
+    inlineSvgImages: true,
     // 进场动画：正文淡入上移，等首屏字体就绪后再播。写 false 关闭；
     // maxFontWait 是等字体的上限（毫秒），超时先显示正文
     enterAnimation: {

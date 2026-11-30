@@ -15,6 +15,7 @@ import {
   satteriCodeLines,
 } from "./src/utils/satteriMermaidBlock";
 import { satteriImageDimensions } from "./src/utils/satteriImageDimensions";
+import { satteriInlineSvg } from "./src/utils/satteriInlineSvg";
 import { satteriDegreeSup } from "./src/utils/satteriDegreeSup";
 import { satteriCodeTabs } from "./src/utils/satteriCodeTabs";
 import { satteriSteps } from "./src/utils/satteriSteps";
@@ -77,6 +78,9 @@ export default defineConfig({
       hastPlugins: [
         () => satteriCallouts(),
         satteriAccordion,
+        ...((config.features?.inlineSvgImages ?? true)
+          ? [satteriInlineSvg]
+          : []),
         satteriImageDimensions,
         satteriMermaidBlock,
         satteriCodeLines,

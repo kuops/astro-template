@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120" aria-labelledby="theme-aware-title">
+  <title id="theme-aware-title">夹具自带的标题</title>
+  <rect x="16" y="30" width="60" height="60" rx="8" fill="var(--accent, #006cac)"/>
+  <text x="96" y="60" font-size="18" fill="var(--foreground, #282728)">颜色来自页面的 CSS 变量</text>
+  <text x="96" y="86" font-size="13" fill="var(--muted-foreground, #666666)">切换主题时跟着变</text>
+</svg>

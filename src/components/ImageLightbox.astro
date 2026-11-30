@@ -3,11 +3,13 @@ import "photoswipe/style.css";
 ---
 
 <style is:inline>
-  .pswp__img[src*=".svg"] {
+  .pswp__img[src*=".svg"],
+  .pswp__img[src^="data:image/svg"] {
     background: var(--background);
   }
 
-  .pswp__img--placeholder[src*=".svg"] {
+  .pswp__img--placeholder[src*=".svg"],
+  .pswp__img--placeholder[src^="data:image/svg"] {
     background: var(--background) !important;
   }
 </style>
@@ -24,6 +26,29 @@ import "photoswipe/style.css";
     return pswpModulePromise;
   }
 
+  function svgToDataUrl(svg: SVGSVGElement): string {
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const computed = getComputedStyle(svg);
+    const names = new Set(
+      Array.from(
+        new XMLSerializer()
+          .serializeToString(clone)
+          .matchAll(/var\((--[\w-]+)/g),
+        match => match[1]
+      )
+    );
+    const declarations = Array.from(names)
+      .map(name => `${name}: ${computed.getPropertyValue(name).trim()}`)
+      .filter(declaration => !declaration.endsWith(": "));
+    if (declarations.length) {
+      clone.setAttribute("style", declarations.join("; "));
+    }
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      new XMLSerializer().serializeToString(clone)
+    )}`;
+  }
+
   function initLightbox() {
     cleanupController?.abort();
     cleanupController = new AbortController();
@@ -32,20 +57,35 @@ import "photoswipe/style.css";
     const containers = document.querySelectorAll("#article");
     if (!containers.length) return;
 
-    const allImages: HTMLImageElement[] = [];
+    const allImages: Array<HTMLImageElement | SVGSVGElement> = [];
     containers.forEach(container => {
-      container.querySelectorAll("img").forEach(img => {
-        if (!img.hasAttribute("data-lightbox-ignore")) {
-          allImages.push(img);
-        }
-      });
+      container
+        .querySelectorAll<HTMLImageElement | SVGSVGElement>(
+          "img, svg.inline-svg"
+        )
+        .forEach(image => {
+          if (!image.hasAttribute("data-lightbox-ignore")) {
+            allImages.push(image);
+          }
+        });
     });
 
     if (!allImages.length) return;
     void loadPswpModule();
 
-    const getDataSource = () =>
+    const getDataSource = (withSvg = true) =>
       allImages.map(im => {
+        if (im instanceof SVGSVGElement) {
+          const src = withSvg ? svgToDataUrl(im) : "";
+          return {
+            src,
+            msrc: src,
+            width: im.viewBox.baseVal.width || im.width.baseVal.value || 800,
+            height: im.viewBox.baseVal.height || im.height.baseVal.value || 600,
+            alt: im.getAttribute("aria-label") || "",
+            element: im.parentElement ?? undefined,
+          };
+        }
         const src = im.currentSrc || im.src;
         const url = new URL(src, window.location.origin);
         const w =
@@ -68,7 +108,7 @@ import "photoswipe/style.css";
         };
       });
 
-    const dataSource = getDataSource();
+    const dataSource = getDataSource(false);
 
     lightbox = new PhotoSwipeLightbox({
       dataSource,
@@ -83,9 +123,34 @@ import "photoswipe/style.css";
       doubleTapAction: "zoom",
     });
 
+    lightbox.on("zoomLevelsUpdate", ({ zoomLevels, slideData }) => {
+      if (
+        !slideData.src?.startsWith("data:image/svg") ||
+        !zoomLevels.panAreaSize ||
+        !zoomLevels.elementSize
+      ) {
+        return;
+      }
+
+      const fit = Math.min(
+        zoomLevels.panAreaSize.x / zoomLevels.elementSize.x,
+
+        zoomLevels.panAreaSize.y / zoomLevels.elementSize.y
+      );
+
+      zoomLevels.initial = Math.min(fit, 3);
+
+      zoomLevels.secondary = 1;
+
+      zoomLevels.max = zoomLevels.initial * 3;
+
+      zoomLevels.min = Math.min(1, zoomLevels.initial);
+    });
+
     allImages.forEach(img => {
-      img.style.cursor = "zoom-in";
-      img.addEventListener(
+      const target = img as HTMLElement;
+      target.style.cursor = "zoom-in";
+      target.addEventListener(
         "click",
         e => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

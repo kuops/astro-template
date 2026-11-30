@@ -40,6 +40,7 @@ const config: ResolvedTemplateConfig = {
     toc: userConfig.features?.toc ?? true,
     editPost: userConfig.features?.editPost ?? { enabled: false },
     search: userConfig.features?.search ?? "pagefind",
+    inlineSvgImages: userConfig.features?.inlineSvgImages ?? true,
     enterAnimation:
       enterAnimation === false
         ? false

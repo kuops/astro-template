@@ -12,7 +12,7 @@
 
 - **中英双语**：开箱即用。默认语言不带 URL 前缀，没有译文的内容自动回退到原文。
 - **博客与书籍**：文章之外，还支持纯文件组织的书籍，带章节、分组、书籍目录和上一章 / 下一章导航。章节可以用 Markdown 或 MDX 编写。
-- **面向技术写作的 Markdown**：代码标签组、提示块、折叠块、步骤指引、Mermaid 图（配色跟随深浅模式，画风可以在图里指定）和可滚动的代码块，语法示例见 [`src/data/books/getting-started/markdown-test.md`](./src/data/books/getting-started/markdown-test.md)。
+- **面向技术写作的 Markdown**：代码标签组、提示块、折叠块、步骤指引、Mermaid 图（配色跟随深浅模式，画风可以在图里指定）、跟随主题的 SVG 示意图和可滚动的代码块，语法示例见 [`src/data/books/getting-started/markdown-test.md`](./src/data/books/getting-started/markdown-test.md)。
 - **站内搜索**：基于 Pagefind，所有语言的索引合在一起搜。
 - **阅读体验**：目录、阅读时长、图片灯箱、进场动画、打字机式的站点标题、可选的全站背景图，以及首页那张显示访客本地时间和天气的欢迎卡。
 - **字体自托管**（Google Sans Code 和 Noto Sans SC），不向第三方字体服务器发请求。
@@ -66,6 +66,7 @@ src/data/books/astro-guide/
 - 链接其它章节时写绝对路径，如 `/books/astro-guide/basics/installation`，不要用相对路径。
 - 书籍首页直接显示第一章，所以第一章有两个网址。
 - 章节可以是 `.md` 或 `.mdx`。MDX 章节里可以用变量、表达式和组件；标签组和步骤指引的标记改写成 `<Tab label="…" />`、`<TabsEnd />`、`<Steps />`、`<StepsEnd />`，其余增强写法不变，见 [`src/data/books/getting-started/mdx-test.mdx`](./src/data/books/getting-started/mdx-test.mdx)。
+- 用 Markdown 的图片语法引用站内的 SVG，构建时会把它直接写进页面，图里用 CSS 变量写的颜色就跟着深浅模式走。用 HTML 写的 `<img>` 不受影响，写法见测试页的“图片”一节。
 
 ### 多语言
 
