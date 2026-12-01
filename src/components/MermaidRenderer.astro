@@ -451,6 +451,208 @@ const t = useTranslations(getLocaleFromPath(Astro.url.pathname));
   const copySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="1.8"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
   const checkSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>`;
 
+  type Point = { x: number; y: number };
+  type BadgeBox = Point & { halfWidth: number; halfHeight: number };
+
+  const STEP_BADGE_FRACTIONS = [
+    0.25, 0.35, 0.15, 0.65, 0.75, 0.5, 0.85, 0.1, 0.9,
+  ];
+  const STEP_BADGE_RADIUS = 9;
+  const STEP_BADGE_GAP = 2;
+  const STEP_BADGE_OFFSET = 14;
+  const STEP_TANGENT_STEP = 0.01;
+  const STEP_ARROWHEAD = { length: 12, halfWidth: 6 };
+
+  function pointAlongPolyline(
+    points: Point[],
+    fraction: number
+  ): Point | undefined {
+    let remaining =
+      points
+        .slice(1)
+        .reduce(
+          (sum, to, i) =>
+            sum + Math.hypot(to.x - points[i].x, to.y - points[i].y),
+          0
+        ) * fraction;
+    for (const [i, to] of points.slice(1).entries()) {
+      const from = points[i];
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      if (remaining <= length && length > 0) {
+        const ratio = remaining / length;
+        return {
+          x: from.x + (to.x - from.x) * ratio,
+          y: from.y + (to.y - from.y) * ratio,
+        };
+      }
+      remaining -= length;
+    }
+    return points[points.length - 1];
+  }
+
+  function arrowheadBox(tip: Point, from: Point): BadgeBox {
+    const half = STEP_ARROWHEAD.length / 2;
+    const length = Math.hypot(tip.x - from.x, tip.y - from.y);
+    if (length === 0)
+      return { x: tip.x, y: tip.y, halfWidth: half, halfHeight: half };
+    const along = {
+      x: (tip.x - from.x) / length,
+      y: (tip.y - from.y) / length,
+    };
+    return {
+      x: tip.x - along.x * half,
+      y: tip.y - along.y * half,
+      halfWidth:
+        Math.abs(along.x) * half + Math.abs(along.y) * STEP_ARROWHEAD.halfWidth,
+      halfHeight:
+        Math.abs(along.y) * half + Math.abs(along.x) * STEP_ARROWHEAD.halfWidth,
+    };
+  }
+
+  function straightenStepBadges(scope: Element) {
+    const badges = [
+      ...scope.querySelectorAll<SVGGElement>("g.edge-step-badge"),
+    ];
+    const svg = badges[0]?.closest("svg");
+    if (!svg || badges.length === 0) return;
+    const toRoot = svg.getScreenCTM()?.inverse();
+    if (!toRoot) return;
+
+    const clientToRoot = (x: number, y: number) =>
+      new DOMPoint(x, y).matrixTransform(toRoot);
+    const boxOf = (el: Element): BadgeBox | undefined => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 1 && rect.height < 1) return undefined;
+      const a = clientToRoot(rect.left, rect.top);
+      const b = clientToRoot(rect.right, rect.bottom);
+      return {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        halfWidth: Math.abs(b.x - a.x) / 2,
+        halfHeight: Math.abs(b.y - a.y) / 2,
+      };
+    };
+    const obstacles: BadgeBox[] = [
+      ...svg.querySelectorAll(".node, .rough-node, .edgeLabel"),
+    ]
+      .map(boxOf)
+      .filter((box): box is BadgeBox => box !== undefined);
+    const roomAround = (point: Point) =>
+      Math.min(
+        ...obstacles.map(
+          box =>
+            Math.hypot(
+              Math.max(Math.abs(point.x - box.x) - box.halfWidth, 0),
+              Math.max(Math.abs(point.y - box.y) - box.halfHeight, 0)
+            ) - STEP_BADGE_RADIUS
+        )
+      );
+
+    const edgesByStep = new Map<string, SVGPathElement[]>();
+    let currentEdge: SVGPathElement | undefined;
+    for (const el of svg.querySelectorAll(".edgePaths > *")) {
+      if (el.matches("path.flowchart-link")) {
+        currentEdge = el as SVGPathElement;
+      } else if (currentEdge && el.hasAttribute("data-step")) {
+        const step = el.getAttribute("data-step");
+        if (step) {
+          const list = edgesByStep.get(step) ?? [];
+          if (list.at(-1) !== currentEdge) list.push(currentEdge);
+          edgesByStep.set(step, list);
+        }
+      }
+    }
+    const usedPerStep = new Map<string, number>();
+
+    for (const badge of badges) {
+      const step = badge.getAttribute("data-step");
+      if (!step) continue;
+      const index = usedPerStep.get(step) ?? 0;
+      usedPerStep.set(step, index + 1);
+      const path = edgesByStep.get(step)?.[index];
+      const pathToRoot = path?.getScreenCTM();
+      if (!path || !pathToRoot) continue;
+
+      let raw: unknown;
+      try {
+        raw = JSON.parse(atob(path.getAttribute("data-points") ?? ""));
+      } catch {
+        raw = null;
+      }
+      const points = (Array.isArray(raw) ? raw : [])
+        .filter(
+          (p): p is Point => !!p && Number.isFinite(p.x) && Number.isFinite(p.y)
+        )
+        .map(p => {
+          const q = new DOMPoint(p.x, p.y)
+            .matrixTransform(pathToRoot)
+            .matrixTransform(toRoot);
+          return { x: q.x, y: q.y };
+        });
+      if (points.length < 2) continue;
+
+      const hasMarker = (name: string) => {
+        const value = path.getAttribute(name);
+        return !!value && value !== "none";
+      };
+      if (hasMarker("marker-end")) {
+        obstacles.push(
+          arrowheadBox(points[points.length - 1], points[points.length - 2])
+        );
+      }
+      if (hasMarker("marker-start")) {
+        obstacles.push(arrowheadBox(points[0], points[1]));
+      }
+
+      const sample = (fraction: number) => pointAlongPolyline(points, fraction);
+      const beside = (fraction: number): Point[] => {
+        const point = sample(fraction);
+        const before = sample(Math.max(fraction - STEP_TANGENT_STEP, 0));
+        const after = sample(Math.min(fraction + STEP_TANGENT_STEP, 1));
+        if (!point || !before || !after) return [];
+        const length = Math.hypot(after.x - before.x, after.y - before.y);
+        if (length === 0) return [];
+        const normal = {
+          x: -(after.y - before.y) / length,
+          y: (after.x - before.x) / length,
+        };
+        return [1, -1].map(side => ({
+          x: point.x + normal.x * STEP_BADGE_OFFSET * side,
+          y: point.y + normal.y * STEP_BADGE_OFFSET * side,
+        }));
+      };
+      const candidates = [
+        ...STEP_BADGE_FRACTIONS.map(sample),
+        ...STEP_BADGE_FRACTIONS.flatMap(beside),
+      ].filter(
+        (p): p is Point => !!p && Number.isFinite(p.x) && Number.isFinite(p.y)
+      );
+
+      let best: Point | undefined;
+      let bestRoom = Number.NEGATIVE_INFINITY;
+      for (const point of candidates) {
+        const room = roomAround(point);
+        if (room >= STEP_BADGE_GAP) {
+          best = point;
+          break;
+        }
+        if (room > bestRoom) {
+          best = point;
+          bestRoom = room;
+        }
+      }
+      if (!best) continue;
+
+      badge.setAttribute("transform", `translate(${best.x},${best.y})`);
+      obstacles.push({
+        x: best.x,
+        y: best.y,
+        halfWidth: STEP_BADGE_RADIUS,
+        halfHeight: STEP_BADGE_RADIUS,
+      });
+    }
+  }
+
   function createFullscreen(svgHtml: string) {
     const overlay = document.createElement("div");
     overlay.className = "mermaid-fullscreen";
@@ -773,6 +975,7 @@ const t = useTranslations(getLocaleFromPath(Astro.url.pathname));
         const key = (block as HTMLElement | null)?.dataset.mermaidKey;
         if (key) wrapper.dataset.mermaidKey = key;
         (block ?? el).replaceWith(wrapper);
+        straightenStepBadges(wrapper);
         if (key) {
           writeCachedHeight(key, wrapper.offsetHeight, wrapper.offsetWidth);
         }
@@ -814,6 +1017,7 @@ const t = useTranslations(getLocaleFromPath(Astro.url.pathname));
       try {
         const { svg } = await m.render(id, source);
         container.innerHTML = svg;
+        straightenStepBadges(container);
         const wrapper = container.closest<HTMLElement>(".mermaid-wrapper");
         const key = wrapper?.dataset.mermaidKey;
         if (wrapper && key) {
