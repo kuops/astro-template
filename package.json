@@ -24,6 +24,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.4.13",
     "dayjs": "^1.11.23",
+    "katex": "^0.18.10",
     "lodash.kebabcase": "^4.1.1",
     "mermaid": "^12.3.0",
     "photoswipe": "^5.4.4",

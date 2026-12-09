@@ -5,6 +5,7 @@ import { PUBLIC_GOOGLE_SITE_VERIFICATION } from "astro:env/client";
 import config from "@/config";
 import { getLocaleFromPath, getLocalizedPath } from "@/i18n";
 import type { Locale } from "@/types/config";
+import "katex/dist/katex.min.css";
 import "@/styles/global.css";
 import PagefindModal from "@/components/PagefindModal.astro";
 import CustomHead from "@/custom/Head.astro";

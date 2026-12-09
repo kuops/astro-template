@@ -128,6 +128,13 @@
       }
     }
 
+    /* KaTeX 的独立公式：折不了的长公式在公式里横向滚动，不把页面撑宽。
+       折行的规则在文件末尾。
+       它直接放在正文容器下，颜色要像 p、table 那样自己指定 */
+    .katex-display {
+      @apply overflow-x-auto overflow-y-hidden py-1 text-foreground;
+    }
+
     code {
       @apply rounded bg-muted/75 p-1 font-mono wrap-break-word text-foreground before:content-none after:content-none;
     }
@@ -232,6 +239,13 @@
    放进 base 层的规则盖不过它 */
 html.has-site-background .astro-code {
   background-color: color-mix(in srgb, var(--shiki-light-bg) 84%, transparent);
+}
+
+/* KaTeX 的独立公式比正文列宽时，在加减号处折行。
+   必须写在 @layer 外面：KaTeX 自带的样式表给 .katex-display > .katex 设了
+   white-space: nowrap，那份样式不分层，放进 base 层的规则盖不过它 */
+.app-prose .katex-display > .katex {
+  white-space: normal;
 }
 html.has-site-background[data-theme="dark"] .astro-code {
   background-color: color-mix(in srgb, var(--shiki-dark-bg) 84%, transparent);

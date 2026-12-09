@@ -21,6 +21,7 @@ import { satteriCodeTabs } from "./src/utils/satteriCodeTabs";
 import { satteriSteps } from "./src/utils/satteriSteps";
 import { satteriAccordion } from "./src/utils/satteriAccordion";
 import { satteriTableWrapper } from "./src/utils/satteriTableWrapper";
+import { satteriKatex } from "./src/utils/satteriKatex";
 import {
   transformerNotationDiff,
   transformerNotationErrorLevel,
@@ -68,12 +69,15 @@ export default defineConfig({
         superscript: true,
         subscript: true,
         smartPunctuation: true,
+        // 数学公式：只认 $$ … $$，单个 $ 保持原样
+        math: { singleDollarTextMath: false },
       },
       mdastPlugins: [
         satteriMark,
         satteriDegreeSup,
         satteriCodeTabs,
         satteriSteps,
+        satteriKatex,
       ],
       hastPlugins: [
         () => satteriCallouts(),
